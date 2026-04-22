@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gestor de Tareas</title>
+</head>
+<body>
+
+<h1>Mis tareas</h1>
+
+<input type="text" id="nombre" placeholder="Nueva tarea">
+<button onclick="crearTarea()">Agregar</button>
+
+<ul id="lista"></ul>
+
+<script>
+
+const API = "http://127.0.0.1:8000/tareas";
+
+// 🔹 Obtener tareas
+async function cargarTareas() {
+    const res = await fetch(API);
+    const tareas = await res.json();
+
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    tareas.forEach(t => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+            ${t.nombre} - ${t.status ? "O" : "X"}
+            <button onclick="completarTarea(${t.id}, '${t.nombre}')">Completar</button>
+            <button onclick="editarTarea(${t.id}, '${t.nombre}', ${t.status})">Editar</button>
+            <button onclick="eliminarTarea(${t.id})">Eliminar</button>
+        `;
+        lista.appendChild(li);
+    });
+}
+
+// Completar Tarea
+async function completarTarea(id, nombre) {
+    await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            nombre: nombre,
+            status: true
+        })
+    });
+}
+
+// 🔹 Crear tarea
+async function crearTarea() {
+    const nombre = document.getElementById("nombre").value;
+
+    await fetch(API, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ nombre: nombre })
+    });
+
+    cargarTareas();
+}
+
+// Editar tarea
+async function editarTarea(id, nombreActual, statusActual) {
+    const nuevoNombre = prompt("Nuevo nombre", nombreActual);
+
+    if (!nuevoNombre) return;
+
+    await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            nombre: nuevoNombre,
+            status: statusActual
+        })
+    });
+
+    cargarTareas();
+}
+
+// 🔹 Eliminar tarea
+async function eliminarTarea(id) {
+    await fetch(`${API}/${id}`, {
+        method: "DELETE"
+    });
+
+    cargarTareas();
+}
+
+// Cargar al iniciar
+cargarTareas();
+
+</script>
+
+</body>
+</html>
